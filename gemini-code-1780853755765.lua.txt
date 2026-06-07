@@ -1,0 +1,273 @@
+-- [[ DELTA COMMAND BAR HUB - MOBILE OPTIMIZED ]]
+-- Paste this raw script into Delta and execute.
+-- Use the Command Bar textbox to type commands (No prefix needed here! Just type: speed 50)
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+-- Target execution environment protection
+local TargetParent = CoreGui:FindFirstChild("RobloxGui") or LocalPlayer:WaitForChild("PlayerGui")
+
+-- Destroy existing instance if re-executing
+if TargetParent:FindFirstChild("DeltaCommandHub") then
+    TargetParent.DeltaCommandHub:Destroy()
+end
+
+-- Global States
+local Flying = false
+local FlySpeed = 50
+local Commands = {}
+
+-- [[ CORE UI CREATION ]]
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DeltaCommandHub"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = TargetParent
+
+-- Toggle Minimize Button
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "ToggleBtn"
+ToggleBtn.Size = UIDimensions or UDim2.new(0, 50, 0, 50)
+ToggleBtn.Position = UDim2.new(0, 10, 0.4, 0)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+ToggleBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+ToggleBtn.Text = "HUB"
+ToggleBtn.Font = Enum.Font.SourceSansBold
+ToggleBtn.TextSize = 14
+ToggleBtn.Parent = ScreenGui
+
+local UICornerToggle = Instance.new("UICorner")
+UICornerToggle.CornerRadius = UDim.new(0, 25)
+UICornerToggle.Parent = ToggleBtn
+
+-- Main GUI Window Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 360, 0, 260)
+MainFrame.Position = UDim2.new(0.5, -180, 0.5, -130)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = true
+MainFrame.Parent = ScreenGui
+
+local UICornerMain = Instance.new("UICorner")
+UICornerMain.CornerRadius = UDim.new(0, 12)
+UICornerMain.Parent = MainFrame
+
+-- Top Header Strip
+local Header = Instance.new("Frame")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 35)
+Header.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Header.BorderSizePixel = 0
+Header.Parent = MainFrame
+
+local UICornerHeader = Instance.new("UICorner")
+UICornerHeader.CornerRadius = UDim.new(0, 12)
+UICornerHeader.Parent = Header
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(0.7, 0, 1, 0)
+Title.Position = UDim2.new(0, 15, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "DELTA ENV HUB [32 CMDS]"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.SourceSansBold
+Title.TextSize = 16
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = Header
+
+-- Command Text Input Bar
+local CmdInput = Instance.new("TextBox")
+CmdInput.Name = "CmdInput"
+CmdInput.Size = UDim2.new(1, -30, 0, 40)
+CmdInput.Position = UDim2.new(0, 15, 0, 50)
+CmdInput.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+CmdInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+CmdInput.PlaceholderText = "Type command here... (e.g. speed 100)"
+CmdInput.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+CmdInput.Font = Enum.Font.SourceSans
+CmdInput.TextSize = 16
+CmdInput.ClearTextOnFocus = false
+CmdInput.Parent = MainFrame
+
+local UICornerInput = Instance.new("UICorner")
+UICornerInput.CornerRadius = UDim.new(0, 6)
+UICornerInput.Parent = CmdInput
+
+-- Execute Interaction Button
+local ExecBtn = Instance.new("TextButton")
+ExecBtn.Name = "ExecBtn"
+ExecBtn.Size = UDim2.new(1, -30, 0, 35)
+ExecBtn.Position = UDim2.new(0, 15, 0, 100)
+ExecBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 90)
+ExecBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ExecBtn.Text = "EXECUTE COMMAND"
+ExecBtn.Font = Enum.Font.SourceSansBold
+ExecBtn.TextSize = 16
+ExecBtn.Parent = MainFrame
+
+local UICornerExec = Instance.new("UICorner")
+UICornerExec.CornerRadius = UDim.new(0, 6)
+UICornerExec.Parent = ExecBtn
+
+-- Cheat Sheet Scrolling Command Registry Visual List
+local ScrollFrame = Instance.new("ScrollingFrame")
+ScrollFrame.Size = UDim2.new(1, -30, 0, 100)
+ScrollFrame.Position = UDim2.new(0, 15, 0, 145)
+ScrollFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+ScrollFrame.BackgroundTransparency = 0.5
+ScrollFrame.CanvasSize = UDim2.new(0, 0, 2.5, 0)
+ScrollFrame.ScrollBarThickness = 4
+ScrollFrame.Parent = MainFrame
+
+local UIList = Instance.new("UIListLayout")
+UIList.Padding = UDim.new(0, 4)
+UIList.Parent = ScrollFrame
+
+local function createLogLabel(txt)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, 0, 0, 18)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = txt
+    lbl.TextColor3 = Color3.fromRGB(170, 170, 170)
+    lbl.Font = Enum.Font.Code
+    lbl.TextSize = 12
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = ScrollFrame
+end
+
+-- Notification Utility Hook
+local function notify(title, text)
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = title,
+        Text = text,
+        Duration = 3
+    })
+end
+
+-- Mobile Smooth Dragging Logic Handler
+local dragging, dragInput, dragStart, startPos
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+Header.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+UIS.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Minimize System Link
+ToggleBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+-- Target Lookup Parsing Logic Helpers
+local function getPlayer(str)
+    if not str then return {} end
+    if str == "me" then return {LocalPlayer} end
+    if str == "all" then return Players:GetPlayers() end
+    if str == "others" then
+        local t = {}
+        for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer then table.insert(t, p) end end
+        return t
+    end
+    local found = {}
+    for _, p in ipairs(Players:GetPlayers()) do
+        if string.sub(string.lower(p.Name), 1, #str) == string.lower(str) or string.sub(string.lower(p.DisplayName), 1, #str) == string.lower(str) then
+            table.insert(found, p)
+        end
+    end
+    return found
+end
+
+-- ==========================================
+-- COMMAND FUNCTION REGISTRY MAPPINGS (32)
+-- ==========================================
+Commands.day = function() Lighting.TimeOfDay = "12:00:00" end
+Commands.night = function() Lighting.TimeOfDay = "00:00:00" end
+Commands.noon = function() Lighting.TimeOfDay = "14:00:00" end
+Commands.nofog = function() Lighting.FogEnd = 999999 Lighting.FogStart = 999999 end
+Commands.thickfog = function(args) Lighting.FogEnd = tonumber(args[1]) or 100 Lighting.FogStart = 0 Lighting.FogColor = Color3.fromRGB(40,40,40) end
+Commands.ambient = function(args) local r,g,b = tonumber(args[1]) or 255, tonumber(args[2]) or 0, tonumber(args[3]) or 0 Lighting.Ambient = Color3.fromRGB(r,g,b) end
+Commands.fpscap = function(args) local cap = tonumber(args[1]) or 60 if setfpscap then setfpscap(cap) end end
+Commands.wireframe = function() settings().Rendering.DrawPrimitiveCount = true end
+Commands.flashbang = function() local b = Lighting:FindFirstChild("Flash") or Instance.new("BlurEffect", Lighting) b.Name = "Flash" b.Size = 56 end
+Commands.unflashbang = function() if Lighting:FindFirstChild("Flash") then Lighting.Flash:Destroy() end end
+Commands.clearinstances = function() for _, o in ipairs(Workspace:GetDescendants()) do if o:IsA("Explosion") or o:IsA("Fire") or o:IsA("Decal") then o:Destroy() end end end
+Commands.speed = function(args) local amt = tonumber(args[1]) or 16 if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then LocalPlayer.Character:FindFirstChildOfClass("Humanoid").WalkSpeed = amt end end
+Commands.jp = function(args) local amt = tonumber(args[1]) or 50 if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then local h = LocalPlayer.Character:FindFirstChildOfClass("Humanoid") h.UseJumpPower = true h.JumpPower = amt end end
+Commands.hipheight = function(args) local amt = tonumber(args[1]) or 2 if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then LocalPlayer.Character:FindFirstChildOfClass("Humanoid").HipHeight = amt end end
+Commands.infjump = function() if _G.InfJ then _G.InfJ:Disconnect() end _G.InfJ = UIS.JumpRequest:Connect(function() if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping") end end) end
+Commands.uninfjump = function() if _G.InfJ then _G.InfJ:Disconnect() _G.InfJ = nil end end
+Commands.noclip = function() _G.Nc = true if _G.NcL then _G.NcL:Disconnect() end _G.NcL = RunService.Stepped:Connect(function() if _G.Nc and LocalPlayer.Character then for _, v in ipairs(LocalPlayer.Character:GetDescendants()) do if v:IsA("BasePart") then v.CanCollide = false end end end end) end
+Commands.clip = function() _G.Nc = false if _G.NcL then _G.NcL:Disconnect() end end
+Commands.fly = function() if Flying then return end Flying = true local c = LocalPlayer.Character if not c or not c:FindFirstChild("HumanoidRootPart") then return end local r = c.HumanoidRootPart local bv = Instance.new("BodyVelocity", r) bv.MaxForce = Vector3.new(math.huge,math.huge,math.huge) local bg = Instance.new("BodyGyro", r) bg.MaxTorque = Vector3.new(math.huge,math.huge,math.huge) task.spawn(function() while Flying and c and r do local cam = Workspace.CurrentCamera.CFrame local md = Vector3.new(0,0,0) if UIS:IsKeyDown(Enum.KeyCode.W) then md = md + cam.LookVector end if UIS:IsKeyDown(Enum.KeyCode.S) then md = md - cam.LookVector end bv.Velocity = md * FlySpeed bg.CFrame = cam task.wait() end bv:Destroy() bg:Destroy() end) end
+Commands.unfly = function() Flying = false end
+Commands.sit = function() if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then LocalPlayer.Character:FindFirstChildOfClass("Humanoid").Sit = true end end
+Commands.rejoin = function() game:GetService("TeleportService"):Teleport(game.PlaceId, LocalPlayer) end
+Commands.fling = function(args) local targets = getPlayer(args[1]) if not targets[1] or not LocalPlayer.Character then return end local tRoot = targets[1].Character:FindFirstChild("HumanoidRootPart") local mRoot = LocalPlayer.Character:FindFirstChild("HumanoidRootPart") if tRoot and mRoot then local s = mRoot.CFrame local bV = Instance.new("BodyVelocity", mRoot) bV.MaxForce = Vector3.new(math.huge,math.huge,math.huge) bV.Velocity = Vector3.new(20000,20000,20000) for i=1,60 do if not tRoot then break end mRoot.CFrame = tRoot.CFrame * CFrame.Angles(math.rad(math.random(0,360)), math.rad(math.random(0,360)), 0) task.wait() end bV:Destroy() mRoot.CFrame = s end end
+Commands.to = function(args) local targets = getPlayer(args[1]) if targets[1] and targets[1].Character and LocalPlayer.Character then local tr = targets[1].Character:FindFirstChild("HumanoidRootPart") local mr = LocalPlayer.Character:FindFirstChild("HumanoidRootPart") if tr and mr then mr.CFrame = tr.CFrame * CFrame.new(0, 0, -3) end end end
+Commands.view = function(args) local t = getPlayer(args[1]) if t[1] and t[1].Character then Workspace.CurrentCamera.CameraSubject = t[1].Character:FindFirstChildOfClass("Humanoid") end end
+Commands.unview = function() if LocalPlayer.Character then Workspace.CurrentCamera.CameraSubject = LocalPlayer.Character:FindFirstChildOfClass("Humanoid") end end
+Commands.freeze = function(args) for _, p in ipairs(getPlayer(args[1])) do if p.Character then for _, part in ipairs(p.Character:GetChildren()) do if part:IsA("BasePart") then part.Anchored = true end end end end end
+Commands.thaw = function(args) for _, p in ipairs(getPlayer(args[1])) do if p.Character then for _, part in ipairs(p.Character:GetChildren()) do if part:IsA("BasePart") then part.Anchored = false end end end end end
+Commands.naked = function(args) for _, p in ipairs(getPlayer(args[1])) do if p.Character then for _, i in ipairs(p.Character:GetChildren()) do if i:IsA("Shirt") or i:IsA("Pants") then i:Destroy() end end end end end
+Commands.void = function(args) for _, p in ipairs(getPlayer(args[1])) do if p.Character and p.Character:FindFirstChild("HumanoidRootPart") then p.Character.HumanoidRootPart.CFrame = CFrame.new(0, -500, 0) end end end
+Commands.unanchormap = function() for _, o in ipairs(Workspace:GetDescendants()) do if o:IsA("BasePart") and not o:IsDescendantOf(Players) then o.Anchored = false end end end
+Commands.boxesp = function() _G.E = true task.spawn(function() while _G.E do for _, p in ipairs(Players:GetPlayers()) do if p ~= LocalPlayer and p.Character and not p.Character:FindFirstChild("ESPHl") then local hl = Instance.new("Highlight", p.Character) hl.Name = "ESPHl" end end task.wait(2) end end) end
+Commands.unboxesp = function() _G.E = false for _, p in ipairs(Players:GetPlayers()) do if p.Character and p.Character:FindFirstChild("ESPHl") then p.Character.ESPHl:Destroy() end end end
+
+-- Populating Visual Log Cheat Sheet inside Scrolling Area
+for name, _ in pairs(Commands) do
+    createLogLabel(" > " .. name)
+end
+
+-- [[ CORE TEXT EXECUTION DISPATCHER ]]
+local function executeTypedCommand()
+    local text = CmdInput.Text
+    if text == "" then return end
+    
+    local args = string.split(text, " ")
+    local cmdName = string.lower(table.remove(args, 1))
+    
+    if Commands[cmdName] then
+        local success, err = pcall(function()
+            Commands[cmdName](args)
+        end)
+        if success then
+            notify("Executed", "Command: " .. cmdName)
+            CmdInput.Text = "" -- flush bar input on success
+        else
+            notify("Error", tostring(err))
+        end
+    else
+        notify("Invalid", "Command not found!")
+    end
+end
+
+-- Wire up action hooks
+ExecBtn.MouseButton1Click:Connect(executeTypedCommand)
+CmdInput.FocusLost:Connect(function(enterPressed)
+    if enterPressed then executeTypedCommand() end
+end)
+
+notify("Delta Command Hub", "GUI Loaded! Tap 'HUB' button to minimize layout.")
